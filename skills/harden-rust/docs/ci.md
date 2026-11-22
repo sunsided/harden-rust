@@ -1,6 +1,7 @@
 # CI (GitHub Actions)
 
-Templates: `templates/.github/workflows/ci.yml` and `templates/.github/workflows/actions-lint.yml`.
+Templates: `templates/.github/workflows/ci.yml`, `templates/.github/workflows/actions-lint.yml`
+and `templates/.github/workflows/security.yml`.
 
 ## Layout
 
@@ -69,10 +70,33 @@ required checks. Locally: `task lint:actions`. It runs both through `uvx`
 install actionlint from snap: that build cannot read paths outside `$HOME` and fails with
 `No project was found in any parent directories of "/var/lib/snapd/void"`.
 The zizmor action runs in blocking mode (`advanced-security: false`), so findings fail the
-job. The alternative is SARIF upload to the Security tab: remove the input and add
-`security-events: write`. That mode does not fail the job.
+job. `security.yml` runs it a second time in its default mode, which uploads SARIF to the
+Security tab and does not fail. Keep both: one gates the merge, the other tracks alerts.
 
 Fix zizmor findings; do not ignore them. If a finding is a genuine false positive, add an
 inline `# zizmor: ignore[audit-name]` comment with a reason.
 
-Sources: https://docs.zizmor.sh/integrations/, https://github.com/zizmorcore/zizmor-action
+## Code scanning (`security.yml`)
+
+Reporting, not gating. None of its jobs is a required status check, and the Taskfile has no
+mirror for them (name them in the ci review topic as CI-only).
+
+- `codeql`: CodeQL for `rust` and `actions`, both with `build-mode: none`.
+- `clippy-sarif`: clippy without `-D warnings`, through `clippy-sarif` into the Security tab.
+  The blocking clippy job stays in `ci.yml`. `shell: bash` gives the pipe `pipefail`, so a
+  compile error still fails the step.
+- `zizmor-sarif`: see above.
+- `dependencies`: the SBOM and dependency submission (`docs/supply-chain.md`).
+- Every `upload-sarif` call has its own `category`. Two uploads with one category overwrite
+  each other.
+- Code scanning needs a public repo, or GitHub Code Security on a private one. The scanning
+  jobs skip private repos and fork PRs (no `security-events: write` token there). If the
+  private repo has Code Security, drop the `private` condition. Without it, keep only the
+  `dependencies` job.
+- CodeQL **default setup** blocks uploads from an advanced workflow. Phase 6 turns it off
+  when it is on: `gh api repos/__OWNER__/__REPO__/code-scanning/default-setup`.
+- Existing `codeql.yml`: keep it, and drop the `codeql` job here instead.
+
+Sources: https://docs.zizmor.sh/integrations/, https://github.com/zizmorcore/zizmor-action,
+https://docs.github.com/en/code-security/code-scanning/integrating-with-code-scanning/uploading-a-sarif-file-to-github,
+https://github.com/psastras/sarif-rs

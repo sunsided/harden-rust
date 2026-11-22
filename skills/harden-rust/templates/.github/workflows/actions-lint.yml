@@ -39,8 +39,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # Blocking mode: findings fail the job. For SARIF in the Security tab instead,
-      # drop advanced-security and add `security-events: write` (findings then stop failing the job).
+      # Blocking mode: findings fail the job. security.yml uploads the same findings as SARIF.
       - uses: zizmorcore/zizmor-action@v0.8
         with:
           advanced-security: false

@@ -139,7 +139,8 @@ In this order. Commit after each step with an imperative message. Do not push.
 1. **Taskfile and CI together**, in one commit, because they mirror each other.
    - `docs/taskfile.md`: `Taskfile.dist.yaml` and `fuzz/Taskfile.dist.yaml`. Load
      taskfile-authoring if available.
-   - `docs/ci.md`: `ci.yml` and `actions-lint.yml`.
+   - `docs/ci.md`: `ci.yml`, `actions-lint.yml` and `security.yml` (CodeQL, SARIF, SBOM,
+     dependency submission).
    - Copy the scripts the tasks call (`check-branch.sh`, `check-commit-msg.py`,
      `lint-mermaid.py`, `review-index.py`) to `scripts/`.
    - Wire in only what exists so far. Areas created by later steps add their own pieces when
@@ -234,6 +235,8 @@ steps after confirmation.
 5. **Release App**: the variable `RELEASE_APP_CLIENT_ID` and the secret
    `RELEASE_APP_PRIVATE_KEY` (`docs/release.md`).
 6. **Codecov**: install https://github.com/apps/codecov.
+   **Code scanning**: turn off CodeQL default setup if it is on, so `security.yml` can upload.
+   Enable the dependency graph on private repos (`docs/ci.md`, `docs/supply-chain.md`).
 7. **First publish**: manually, for crates that are not on crates.io yet. Rename taken names
    first.
 8. **Trusted publishing**: per crate, workflow `publish-crates-io.yml`, environment

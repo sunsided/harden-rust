@@ -33,7 +33,12 @@ It covers these areas:
   - one job per check, SHA-pinned (`scripts/pin-actions.py`, which also flags newer majors);
   - `permissions: {}` and `persist-credentials: false`;
   - [actionlint](https://github.com/rhysd/actionlint) plus [zizmor](https://docs.zizmor.sh)
-    (blocking).
+    (blocking);
+  - code scanning: [CodeQL](https://codeql.github.com) for Rust and Actions, plus clippy and
+    zizmor as SARIF ([sarif-rs](https://github.com/psastras/sarif-rs));
+  - an SPDX SBOM ([cargo-sbom](https://github.com/psastras/sbom-rs)) sent to the dependency
+    graph through
+    [dependency submission](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/using-the-dependency-submission-api).
 - **Lints**:
   - [`clippy::pedantic`](https://doc.rust-lang.org/clippy/);
   - no `mod.rs`;

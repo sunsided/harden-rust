@@ -31,6 +31,21 @@
 - Dependabot's default commit subjects ("Bump x from 1 to 2") are imperative already.
   Its branches (`dependabot/...`) are the allowed bot exception to the branching model.
 
+## SBOM and dependency submission
+
+- GitHub's dependency graph reads `Cargo.lock` statically, without the transitive structure.
+  The `dependencies` job in `security.yml` fills that in: on pushes to the default branch it
+  writes an SPDX SBOM with **cargo-sbom** (`--output-format spdx_json_2_3`) and submits it with
+  `advanced-security/spdx-dependency-submission-action`. The SBOM is kept as an artifact.
+- It needs `contents: write`, so it runs on pushes only, never on PRs.
+- It works on private repos too (dependency graph enabled).
+- Release SBOMs are separate: binaries embed theirs (`docs/binaries.md`), wasm uses cargo-sbom
+  (`docs/wasm.md`).
+
+Sources: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/using-the-dependency-submission-api,
+https://github.com/advanced-security/spdx-dependency-submission-action,
+https://github.com/psastras/sbom-rs
+
 ## cargo-semver-checks
 
 - release-plz runs it on release PRs by default (`semver_check = true`).

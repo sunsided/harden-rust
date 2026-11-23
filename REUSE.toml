@@ -5,3 +5,15 @@ path = "**"
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Markus Mayer"
 SPDX-License-Identifier = "EUPL-1.2 OR MPL-2.0"
+
+[[annotations]]
+path = ["skills/rust-style/docs/scrc-guidelines.md", "skills/rust-style/docs/THIRD-PARTY.md", "skills/harden-rust/docs/misra/misra-c-2025.md"]
+precedence = "override"
+SPDX-FileCopyrightText = "The Coding Guidelines Subcommittee Contributors (Safety-Critical Rust Consortium)"
+SPDX-License-Identifier = "MIT OR Apache-2.0"
+
+[[annotations]]
+path = ["skills/harden-rust/docs/misra/misra-cpp-2023.md", "skills/harden-rust/docs/misra/THIRD-PARTY.md"]
+precedence = "override"
+SPDX-FileCopyrightText = ["The Coding Guidelines Subcommittee Contributors (Safety-Critical Rust Consortium)", "MISRust contributors (Molz et al.)"]
+SPDX-License-Identifier = "(MIT OR Apache-2.0) AND CC-BY-4.0"

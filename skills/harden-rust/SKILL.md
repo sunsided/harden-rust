@@ -2,18 +2,18 @@
 name: harden-rust
 description: >
   Use when the user wants to harden, bootstrap, audit or "productionize" a Rust repository:
-  Taskfile tasks, GitHub Actions CI (actionlint, zizmor, SHA pinning), codecov, pedantic clippy
-  and doc lints, forbid(unsafe_code), cargo-deny, Dependabot, MSRV and semver checks, typos,
-  git hooks (prek), fuzz/proptest/bench scaffolding, licensing (REUSE), README badges,
-  mermaid on docs.rs, crate and GitHub metadata, branching and commit style, repo settings,
-  rulesets and deployment environments, Copilot review rules, CONTRIBUTING.md, WASM targets (wasm-pack, trunk, WASI),
-  release binaries with SBOMs, and releases with release-plz and crates.io trusted
-  publishing, including workspaces. Trigger on "harden this repo",
-  "set up CI for my crate", "prepare this crate for crates.io", "add release automation",
-  "set up trusted publishing", "make this repo production ready", "audit my Rust project
-  setup", even without the word "harden". Skip for writing or reviewing Rust code itself
-  (use rust-style) and for non-Rust projects.
-version: 0.2.0
+  Taskfiles, GitHub Actions CI (actionlint, zizmor, SHA pinning), codecov, pedantic clippy and
+  doc lints, forbid(unsafe_code), cargo-deny, Dependabot, MSRV and semver checks, typos, git
+  hooks (prek), fuzz/proptest/bench scaffolding, licensing (REUSE), README badges, mermaid on
+  docs.rs, crate and GitHub metadata, branching and commit style, repo settings, rulesets and
+  environments, Copilot review rules, CONTRIBUTING.md, WASM (wasm-pack, trunk, WASI),
+  MISRA-inspired assurance profiles (Miri, Kani), release binaries with SBOMs, and releases
+  with release-plz and crates.io trusted publishing, including workspaces. Trigger on "harden
+  this repo", "set up CI for my crate", "prepare this crate for crates.io", "add release
+  automation", "make this repo production ready", "audit my Rust project setup", even without
+  the word "harden". Skip for writing or reviewing Rust code itself (use rust-style) and for
+  non-Rust projects.
+version: 0.3.0
 tags: [rust, ci, github-actions, release, crates-io, hardening]
 execution:
   plan:
@@ -67,6 +67,7 @@ below means this skill's directory.
 | 2 | MSRV when `rust-version` is missing (recommend the lowest that works; a signal, raisable) | `supply-chain.md` |
 | 2 | Fuzz targets, proptest properties, benches | `testing.md` |
 | 2 | Crates allowed to use unsafe (only if any is found) | `lints.md` |
+| 2 | Assurance profile for the repo (Standard / High-assurance / Safety-critical), plus any stricter crate | `assurance.md` |
 | 2 | Binary targets to ship (musl always included) | `binaries.md` |
 | 2 | WASM targets; npm publishing | `wasm.md` |
 | 2 | Review setup: light or `docs/review/` registry | `review.md` |
@@ -121,8 +122,14 @@ Collect facts and print them as a gap table (area, current state, target, action
     | grep -cE '^[^ ]+: (warning|error)'
   ```
 
-  Count `mod.rs` files separately: `mod_module_files` would abort compilation. rustdoc lints
+  Count again with the High-assurance deltas added (`-W clippy::unwrap_used -W clippy::panic
+  -W clippy::indexing_slicing -W clippy::arithmetic_side_effects -W clippy::as_conversions`
+  and the rest of `templates/Cargo.lints.assurance.toml`), so the profile question shows
+  its cost. Count `mod.rs` files separately: `mod_module_files` would abort compilation. rustdoc lints
   show up later, in `task doc`.
+- Assurance signals (`docs/assurance.md`): `#![no_std]`, embedded targets, numeric,
+  estimation, planning or solver code, parsers of untrusted input, restriction lints the
+  repo already sets, existing `#[expect(clippy::` deviations.
 - READMEs: badges, relative links, and whether each link target exists. Repo size and areas,
   for the review-setup decision.
 
@@ -184,7 +191,9 @@ Placeholders:
 
 1. Add the lint table (`docs/lints.md`, `Cargo.lints.toml`), `clippy.toml` and
    `rustfmt.toml`. Set `unsafe_code = "forbid"` and add `#![forbid(unsafe_code)]` where the
-   inventory found no unsafe. Clippy now fails, and that is expected. The steps below make
+   inventory found no unsafe. For a High-assurance or Safety-critical profile, also merge
+   `templates/Cargo.lints.assurance.toml` (or its crate-root block for single stricter
+   crates). Clippy now fails, and that is expected. The steps below make
    the branch green again. Do not push before then.
 2. Load `rust-style`, then fix the code in themed commits:
    1. Turn each `foo/mod.rs` into `foo.rs` plus `foo/` (`git mv`). Move integration tests to
@@ -194,6 +203,10 @@ Placeholders:
    4. Clear the pedantic findings. `task lint:fix` does the mechanical ones, but review its
       diff: some fixes change semantics, for example casts.
    5. Apply the blank-line and helper-extraction rules to the files you touched.
+   6. Higher profiles: clear the restriction findings by rewriting per rust-style rules 9
+      and 10 (checked conversions, chosen overflow ops, `Result` instead of panics, `get`
+      instead of indexing). Keep a finding only as a scoped `#[expect]` whose reason states
+      the invariant. Add the evidence `docs/assurance.md` requires for the profile.
 3. A staged backlog, if the user chose one: set the affected lints to `warn`, leave
    `-D warnings` out of CI for now, and record the remaining count in an issue or `TODO.md`.
 
@@ -213,9 +226,12 @@ release-plz release --dry-run                     # and `release-plz update` on 
 python3 <skill>/scripts/trusted-publishing.py     # read-only
 task version                                      # GitVersion mode: shows the computed version
 git grep -nE '__[A-Z][A-Z_]*__'                   # no placeholders left
+cargo +nightly miri test                          # if any crate uses unsafe, or the profile requires it
+cargo kani                                        # Safety-critical, or when Kani harnesses exist
 ```
 
-Grep the diff for newly added `#[allow(`, and remove or justify each one.
+Grep the diff for newly added `#[allow(`, and remove or justify each one. Review every
+`#[expect(` reason: it must state why the behavior is safe there.
 
 ## Phase 6: Manual steps checklist
 
@@ -241,8 +257,11 @@ steps after confirmation.
    first.
 8. **Trusted publishing**: per crate, workflow `publish-crates-io.yml`, environment
    `crates-io`. Use `trusted-publishing.py --apply`, or the web UI.
-9. **semver job**: enable it once every library crate has a first release.
-10. **Local**: `prek install`. Install the missing tools named in Phase 5. In GitVersion
+9. **Assurance** (High-assurance, Safety-critical): the evidence items the skill cannot
+   automate (`docs/assurance.md`): stack and timing measurement on the target,
+   traceability, tool qualification.
+10. **semver job**: enable it once every library crate has a first release.
+11. **Local**: `prek install`. Install the missing tools named in Phase 5. In GitVersion
     mode, also install `dotnet tool install -g GitVersion.Tool` (and set `DO_NOT_TRACK=1`
     to opt out of its telemetry).
-11. **Push** the branch, and open a PR with an imperative title. Its CI run is the final check.
+12. **Push** the branch, and open a PR with an imperative title. Its CI run is the final check.

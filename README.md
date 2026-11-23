@@ -83,6 +83,15 @@ It covers these areas:
     linted (`scripts/lint-mermaid.py`);
   - [doctoc](https://github.com/thlorenz/doctoc) for long docs;
   - a CONTRIBUTING.md template.
+- **Assurance profiles** (MISRA-inspired): Standard, High-assurance or Safety-critical per
+  repository, with stricter crates as overrides. Higher profiles add selected `clippy::restriction` lints (no panics, no unchecked
+  indexing, casts or arithmetic), deviations as `#[expect(..., reason)]`, and evidence:
+  fuzzing, proptest, [Miri](https://github.com/rust-lang/miri),
+  [Kani](https://github.com/model-checking/kani). Bundled cross references map
+  [MISRA C:2025](https://misra.org.uk/app/uploads/2025/03/MISRA-C-2025-ADD6.pdf) and
+  MISRA C++:2023 guidelines to Rust (from the
+  [Safety-Critical Rust coding guidelines](https://coding-guidelines.arewesafetycriticalyet.org)
+  and [MISRust](https://arxiv.org/abs/2605.23490); no MISRA text included).
 - **Licensing**: `EUPL-1.2 OR MPL-2.0` (pushed) or `MIT OR Apache-2.0`, with CC0 examples via
   [REUSE](https://reuse.software).
 - **Testing**: [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) plus
@@ -129,7 +138,15 @@ House style for every line of Rust that is written or reviewed:
 - no `// ----` separators (split into modules instead);
 - strategic blank lines;
 - aggressive helper extraction;
-- clean pedantic clippy, using `#[expect(..., reason)]` instead of `#[allow]`.
+- clean pedantic clippy, using `#[expect(..., reason)]` instead of `#[allow]`;
+- explicit numeric behavior: `TryFrom` instead of lossy `as`, overflow semantics chosen per
+  operation, documented float handling;
+- failure as part of the contract: `Result` for untrusted input, no panics on input paths,
+  bounded resources and recursion;
+- an index of the Safety-Critical Rust Consortium guidelines;
+- doc comments, code comments, spec files and review instructions in
+  [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org) (STE), with a
+  Rust-specific guide and word list.
 
 ## Layout
 
@@ -140,6 +157,8 @@ House style for every line of Rust that is written or reviewed:
 | `skills/harden-rust/templates/` | Taskfiles, workflows, configs with `__PLACEHOLDER__`s and tag-only action refs |
 | `skills/harden-rust/scripts/` | `pin-actions.py`, `trusted-publishing.py`, `check-branch.sh`, `check-commit-msg.py`, `lint-mermaid.py`, `review-index.py`, `zero-version.sh`, `ci-version.sh` |
 | `skills/rust-style/` | Style rules and before/after examples |
+| `skills/harden-rust/docs/misra/` | MISRA C:2025 and C++:2023 to Rust cross references (generated) |
+| `scripts/sync-misra-refs.py` | Regenerates the bundled MISRA/SCRC references from upstream clones |
 | `evals/` | Trigger evals for both skills |
 
 ## Installation
@@ -184,6 +203,11 @@ The skills check for each tool. Missing tools are reported and skipped, not inst
 | [uv](https://docs.astral.sh/uv/) (`uvx reuse`) | REUSE license checks |
 
 ## License
+
+The generated references (`skills/rust-style/docs/scrc-guidelines.md`,
+`skills/harden-rust/docs/misra/`) contain material from the Safety-Critical Rust Consortium
+guidelines (MIT OR Apache-2.0) and MISRust (CC-BY-4.0); see the `THIRD-PARTY.md` next to
+them and `REUSE.toml`. Everything else:
 
 Licensed under either of
 

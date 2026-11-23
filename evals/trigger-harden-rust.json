@@ -70,5 +70,9 @@
   {
     "query": "Our Rust repo uses fix/ and chore/ branches and conventional commits; move it to GitHub Flow with imperative commits and enforce it",
     "should_trigger": true
+  },
+  {
+    "query": "Set up a high-assurance lint profile and Miri in CI for my Rust crate",
+    "should_trigger": true
   }
 ]

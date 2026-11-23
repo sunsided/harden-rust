@@ -34,6 +34,9 @@ So every warning fails the build, and the levels above mean "error in CI".
 `cargo doc` runs with `--document-private-items` and `RUSTDOCFLAGS="-D warnings"`. That keeps
 private docs valid too.
 
+Higher assurance profiles (High-assurance, Safety-critical) add restriction lints on top of
+this table: see `docs/assurance.md` and `templates/Cargo.lints.assurance.toml`.
+
 ## Unsafe code
 
 Safe by default: lean into `forbid` wherever it can be determined that no unsafe is needed,

@@ -1,53 +1,57 @@
 # Contributing to __REPO__
 
-Thanks for helping out. This file explains how the repository is set up and what a change
-needs before it can be merged.
+Thank you for your help. This file describes the setup of the repository. It also describes
+what a change needs before a merge.
 
 ## Setup
 
-1. Install Rust via [rustup](https://rustup.rs/). The toolchain and MSRV are declared in
-   `Cargo.toml` (`rust-version`).
-2. Install [Task](https://taskfile.dev/installation/). All commands below go through it. Run
+1. Install Rust with [rustup](https://rustup.rs/). `Cargo.toml` declares the toolchain and
+   MSRV (`rust-version`).
+2. Install [Task](https://taskfile.dev/installation/). All commands below use Task. Run
    `task` to list them.
-3. Optional tools: the tasks tell you when one is missing.
+3. Optional tools: if a task needs a tool that is missing, the task tells you.
    - [cargo-nextest](https://nexte.st/) for faster tests;
    - [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) and
      [cargo-hack](https://github.com/taiki-e/cargo-hack);
    - [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) for coverage;
    - [typos](https://github.com/crate-ci/typos);
-   - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) when changing diagrams;
+   - [mermaid-cli](https://github.com/mermaid-js/mermaid-cli) if you change diagrams;
    - [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/);
-   - nightly Rust plus [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) for fuzzing.
+   - nightly Rust plus [cargo-fuzz](https://github.com/rust-fuzz/cargo-fuzz) for fuzz tests.
 4. Install the git hooks with [prek](https://prek.j178.dev/) (`prek install`), or with
-   `pre-commit install`. Fast checks run on commit; clippy and tests run on push.
+   `pre-commit install`. Fast checks run on commit. On push, clippy and the tests run.
 
 ## Everyday commands
 
 | Command | What it does |
 |---|---|
-| `task test` | Tests (nextest if installed) and doctests |
-| `task lint` | clippy (pedantic), separator ban, README link check, typos, workflow lints |
-| `task fmt` | Format the code |
-| `task doc` | Build the docs, private items included, with warnings as errors |
-| `task ci` | Everything CI runs. Run it before you open a PR |
-| `task bench` | Benchmarks |
-| `task fuzz:smoke` | Run every fuzz target briefly (needs nightly) |
-| `task clean` | Remove build output (fuzz corpora and crash artifacts are kept) |
+| `task test` | Runs the tests (with nextest, if it is installed) and the doctests |
+| `task lint` | Runs clippy (pedantic), the separator ban, the README link check, typos and the workflow lints |
+| `task fmt` | Formats the code |
+| `task doc` | Builds the docs with private items. It treats warnings as errors |
+| `task ci` | Runs all CI steps. Run it before you open a PR |
+| `task bench` | Runs the benchmarks |
+| `task fuzz:smoke` | Runs each fuzz target for a short time (needs nightly) |
+| `task clean` | Removes the build output. It keeps fuzz corpora and crash artifacts |
 
 ## Code style
 
-- Every item has a doc comment, private items included.
-- No `mod.rs`: use `foo.rs` plus `foo/`.
-- No `// ----` separator comments. Split the file into modules instead.
-- Keep functions small, and extract helpers with descriptive names.
-- `clippy::pedantic` must pass. If a lint is wrong in one place, use
-  `#[expect(lint, reason = "...")]` on that item. Never `#[allow]`.
-- Unsafe code is forbidden unless a crate explicitly documents why it needs it.
-- README and doc links use absolute URLs (crates.io renders READMEs outside GitHub).
+- Every item has a doc comment. This includes private items.
+- Do not use `mod.rs`. Use `foo.rs` plus `foo/`.
+- Do not use `// ----` separator comments. Split the file into modules instead.
+- Keep functions small. Extract helpers and give them descriptive names.
+- `clippy::pedantic` must pass. If a lint is wrong in one place, put
+  `#[expect(lint, reason = "...")]` on that item. Never use `#[allow]`.
+- Do not use unsafe code unless the crate explicitly documents why it needs it.
+- Do not use lossy `as` casts. Do not leave overflow to the build profile. On paths that
+  external input can reach, do not panic. Return errors instead.
+- README and doc links use absolute URLs, because crates.io renders READMEs outside GitHub.
   Mermaid diagrams are welcome.
+- Write docs and comments in [ASD-STE100 Simplified Technical English](https://www.asd-ste100.org)
+  (STE): short sentences, active voice, no -ing forms, one idea per sentence.
 
 <!-- Keep when docs/review/ exists, delete otherwise. -->
-Review rules by area are listed in
+The review rules for each area are in
 [docs/review/README.md](https://github.com/__OWNER__/__REPO__/blob/__BRANCH__/docs/review/README.md).
 
 ## Branches
@@ -55,53 +59,56 @@ Review rules by area are listed in
 <!-- Keep the model this repo uses; delete the other. -->
 This repository uses **GitHub Flow**:
 
-- `main` is always releasable.
-- Work happens on `feature/<topic>` branches. Bug fixes are feature branches too.
+- `main` is always ready for a release.
+- Do the work on `feature/<topic>` branches. Use feature branches for bug fixes too.
 - Open a PR into `main`.
 
 This repository uses **Git Flow**:
 
-- `main` holds releases, and `develop` is the integration branch.
-- Work happens on `feature/<topic>` branches off `develop`.
-- `release/<version>` and `hotfix/<version>` branches go into `main` and are merged back into
-  `develop`. `support/<version>` branches maintain old release lines.
+- `main` holds the releases. `develop` is the integration branch.
+- Do the work on `feature/<topic>` branches from `develop`.
+- `release/<version>` and `hotfix/<version>` branches go into `main`. Then merge them back
+  into `develop`. `support/<version>` branches maintain old release lines.
 
-No other prefixes (`fix/`, `chore/`, `deps/`, ...). `task lint:branch`, the pre-push hook and
-CI check the branch name. Bot branches (`release/*` from release-plz, `dependabot/*`) are the
-only exceptions. Copilot's `copilot/*` branches are renamed to `feature/*` before anyone
-works on them.
+Do not use other prefixes (`fix/`, `chore/`, `deps/`, ...). `task lint:branch`, the pre-push
+hook and CI check the branch name. Bot branches (`release/*` from release-plz,
+`dependabot/*`) are the only exceptions. Rename Copilot's `copilot/*` branches to
+`feature/*` before anyone works on them.
 
 ## Commits and pull requests
 
-- Commit subjects use the **imperative mood**, like Git itself: "Add parser for pair lists",
-  "Fix overflow in tile index". Do not write "Added ...", "Adds ..." or `feat: ...`.
-- Keep the subject to 72 characters or fewer, capitalized, with no trailing period. Then add
-  a blank line and a body that explains *why*. The `commit-msg` hook checks the subject.
-- The changelog groups commits by their leading verb (Add, Fix, Remove, Deprecate, ...).
-  Write a `BREAKING CHANGE:` line in the body for incompatible changes.
-- PRs are merged with a merge commit, or squashed using the PR title and description. Write
-  both with care. Head branches are deleted after the merge.
+- Write commit subjects in the **imperative mood**, as Git itself does: "Add parser for pair
+  lists", "Fix overflow in tile index". Do not write "Added ...", "Adds ..." or `feat: ...`.
+- Keep the subject to 72 characters or fewer. Start it with a capital letter. Do not end it
+  with a period. Then add a blank line and a body that explains *why*. The `commit-msg` hook
+  checks the subject.
+- The changelog groups commits by their first verb (Add, Fix, Remove, Deprecate, ...). For
+  incompatible changes, write a `BREAKING CHANGE:` line in the body.
+- A PR merges with a merge commit, or as a squash. A squash uses the PR title and
+  description. Write both with care. GitHub deletes the head branch after the merge.
 - Keep PRs focused. CI must be green.
-- Do not bump versions or edit `CHANGELOG.md` by hand. Releases are automated (see below).
+- Do not bump versions or edit `CHANGELOG.md` by hand. The releases are automatic (see
+  below).
 
 ## Releases
 
 <!-- Keep the paragraph for this repo's versioning mode (docs/versioning.md), delete the other. -->
-Versions come from GitVersion (`GitVersion.yml`): every CI build of `develop` (Git Flow) or
-`main` (GitHub Flow) is `X.Y.Z-alpha.N`, `release/*` and `hotfix/*` builds are
-`X.Y.Z-beta.N`, and a `vX.Y.Z` tag on `main` is the stable release. CI stamps the version;
-do not edit `version` in `Cargo.toml` except to set the next `-alpha` after cutting a release.
+Versions come from GitVersion (`GitVersion.yml`). Every CI build of `develop` (Git Flow) or
+`main` (GitHub Flow) is `X.Y.Z-alpha.N`. `release/*` and `hotfix/*` builds are
+`X.Y.Z-beta.N`. A `vX.Y.Z` tag on `main` is the stable release. CI stamps the version. Do
+not edit `version` in `Cargo.toml`. The only exception: after you cut a release, set the
+next `-alpha` version.
 
 Versions follow [Semantic Versioning 2.0](https://semver.org/spec/v2.0.0.html), as Cargo
-implements it (in `0.x`, a minor bump is breaking).
+implements it. In `0.x`, a minor bump is a breaking change.
 
-Releases are handled by [release-plz](https://release-plz.dev/). Every merge to
-`__BRANCH__` updates a release PR. Merging that PR tags the changed crates and creates the
-GitHub Releases. Each tag (`vX.Y.Z`, or `<crate>-vX.Y.Z`) then triggers `publish-crates-io.yml`, which
-publishes that crate to crates.io via trusted publishing from the protected `crates-io`
-environment.
+[release-plz](https://release-plz.dev/) does the releases. Each merge to `__BRANCH__`
+updates a release PR. A merge of that PR tags the changed crates and creates the GitHub
+Releases. Each tag (`vX.Y.Z`, or `<crate>-vX.Y.Z`) then starts `publish-crates-io.yml`.
+This workflow publishes that crate to crates.io through trusted publishing. It runs in the
+protected `crates-io` environment.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under __LICENSE__, the same
-terms as the project. See the License section of the README.
+If you contribute, you agree that your contributions are licensed under __LICENSE__, the
+same terms as the project. See the License section of the README.

@@ -1,10 +1,11 @@
-# Reviewing changes
+# Review changes
 
-The review rules live in [`docs/review/README.md`](https://github.com/__OWNER__/__REPO__/blob/__BRANCH__/docs/review/README.md).
-That index lists each topic with the files it applies to. Read the topics that match the
-files in the change, and skip the rest.
+The review rules are in [`docs/review/README.md`](https://github.com/__OWNER__/__REPO__/blob/__BRANCH__/docs/review/README.md).
+That index lists each topic and the files that it applies to. Read the topics that match the
+files in the change. Skip the other topics.
 
-Before you review, check that CI is green. CI already enforces formatting, pedantic clippy,
-docs, tests, cargo-deny, MSRV, typos, mermaid and the workflow lints, so a review does not
-need to repeat those. The review focuses on what tools cannot check: design, naming,
-documentation quality, test coverage of edge cases, and the topic rules.
+Before you start the review, check that CI is green. CI already enforces the code format,
+pedantic clippy, docs, tests, cargo-deny, MSRV, typos, mermaid and the workflow lints. Do
+not repeat these checks in the review. The review looks at the items that tools cannot
+check: design, names, documentation quality, test coverage of edge cases, and the topic
+rules.

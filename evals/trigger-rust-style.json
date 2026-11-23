@@ -50,5 +50,13 @@
   {
     "query": "Configure Dependabot grouping for my repo",
     "should_trigger": false
+  },
+  {
+    "query": "Replace the `as` casts in this Rust function with checked conversions",
+    "should_trigger": true
+  },
+  {
+    "query": "Rewrite the doc comments in src/lib.rs in Simplified Technical English",
+    "should_trigger": true
   }
 ]

@@ -3,19 +3,25 @@ name: rust-style
 description: >
   House style for writing, refactoring and reviewing Rust code. Use whenever Rust code is
   written, generated, edited, refactored or reviewed: new modules, functions, structs, enums,
-  traits, tests, fuzz targets, benches, simulations or game loops, even when the user only says
-  "implement X", "add a function", "fix this bug" or "review this" in a Rust project. Enforces
-  doc comments on every item including private ones, no mod.rs (foo.rs + foo/), no `// ----`
-  separator comments, strategic blank lines, aggressive helper extraction, and pedantic-clippy-
-  clean code. Skip for non-Rust code and for repo infrastructure setup (use harden-rust).
-version: 0.1.0
+  traits, tests, fuzz targets, benches, simulations or game loops, even when the user only
+  says "implement X", "add a function", "fix this bug" or "review this" in a Rust project.
+  Enforces doc comments on every item including private ones, no mod.rs (foo.rs + foo/), no
+  `// ----` separator comments, ASD-STE100 Simplified Technical English in docs and comments,
+  strategic blank lines, aggressive helper extraction, pedantic-clippy-clean code, explicit
+  numeric conversions and overflow, panic-free failure contracts and bounded resources. Skip
+  for non-Rust code and for repo infrastructure setup (use harden-rust).
+version: 0.2.0
 tags: [rust, style, documentation, clippy, refactoring]
 ---
 
 # Rust style
 
 These rules apply to every line of Rust you write or touch. Each rule says what to do and
-why. `docs/examples.md` has before/after pairs for each one. When you edit an existing file,
+why. `docs/examples.md` has before/after pairs for each one. Rules 9 and 10 carry the
+MISRA lesson into Rust: make wrong behavior hard to write, easy to spot, and justified where
+it stays. `docs/scrc-guidelines.md` indexes the Safety-Critical Rust Consortium guidelines
+those rules draw on; read it when a repo runs a high-assurance or safety-critical profile,
+or when a rule here does not settle a numeric, unsafe or recursion question. When you edit an existing file,
 bring the code you touch up to these rules. Do not reformat untouched code in an unrelated
 change.
 
@@ -41,6 +47,13 @@ Write docs that make other developers envious:
 - **Intra-doc links** (``[`Grid::cell`]``) instead of bare names. They are checked by
   `rustdoc::broken_intra_doc_links`.
 - `unsafe` blocks get a `// SAFETY:` comment that explains why the invariants hold.
+- **Write in ASD-STE100 Simplified Technical English (STE).** This applies to doc comments,
+  code comments, `// SAFETY:` comments, `#[expect]` reasons, `expect`/`assert!` messages,
+  user-facing error messages, and the project's spec files and review instructions. Active
+  voice, simple tenses, no `-ing` forms, one idea per sentence, at most 20 words for an
+  instruction and 25 for a description, noun clusters of 3 words or fewer, one word for one
+  meaning. Identifiers, code and technical names stay as they are. `docs/ste.md` has the
+  rules, Rust-specific patterns and a word list.
 
 Lints back this up: `missing_docs`, `clippy::missing_docs_in_private_items`,
 `clippy::missing_errors_doc` and `clippy::missing_panics_doc` (pedantic).
@@ -110,6 +123,12 @@ Common pedantic fixes:
 - `missing_errors_doc`: add `# Errors`.
 - `needless_pass_by_value`: borrow.
 
+The `reason` is the deviation record: it states why the behavior is safe *here* (the
+invariant, the bound, the proof), not that the lint is annoying. `#[expect]` also works for
+lints the repo does not enable: it turns the lint on for that item, so the record stays valid
+when the repo later tightens its profile. Where no lint covers the deviation (a recursion
+bound, a resource limit), the record is the doc comment or the `expect("...")` message.
+
 ## 7. Safe by default
 
 Crate roots start with `#![forbid(unsafe_code)]`, unless the crate has a documented reason
@@ -118,7 +137,9 @@ to use unsafe. Reach for a safe API or crate first. Where unsafe is unavoidable:
 - put `#[expect(unsafe_code, reason = "...")]` on the smallest item;
 - write one unsafe operation per block;
 - give each block a `// SAFETY:` comment;
-- wrap it in a safe abstraction with documented invariants.
+- wrap it in a safe abstraction with documented invariants;
+- state the caller's preconditions in `# Safety` on every `unsafe fn` and unsafe trait;
+- test the boundary conditions, and run the tests under Miri (`cargo +nightly miri test`).
 
 ## 8. Diagrams in docs
 
@@ -126,11 +147,65 @@ Where structure or flow is non-obvious, add a ```` ```mermaid ```` block to the 
 docs: state machines, pipelines, the step order of a simulation tick, a module graph. Keep it
 under about 15 nodes, and update it in the same change as the code it describes.
 
+## 9. Explicit numeric behavior
+
+Memory safety does not make arithmetic correct. A silent truncation or wraparound is a logic
+error that safe Rust compiles happily. Make every numeric choice visible:
+
+- **No lossy `as`.** Widen with `From` (`u64::from(x)`). Narrow with `TryFrom` and turn the
+  failure into an error: `u16::try_from(position).map_err(|_| Error::PositionOutOfRange)?`.
+  Where truncation or wrapping *is* the algorithm (hashing, bit packing), say so with a
+  scoped `#[expect(clippy::cast_possible_truncation, reason = "...")]`.
+- **Float and integer conversions** have no `From`/`TryFrom`. Check the range (and
+  `is_finite`) first, then convert with `as` under a scoped
+  `#[expect(clippy::as_conversions, clippy::cast_possible_truncation, reason = "...")]`
+  whose reason names the check (`"0 <= x < 2^24, checked above; exact in f32"`). For
+  `usize` to `f64`, state the largest value that stays exact (2^53).
+- **Pick the overflow semantics per operation.** `checked_*` when overflow is an error,
+  `saturating_*` when clamping is the meaning, `wrapping_*` for modular arithmetic,
+  `overflowing_*` when the carry matters. Never let the build profile decide (debug panics,
+  release wraps). Plain `+` is fine only where the bound is documented and obvious.
+- **Floats have a policy.** Document how NaN, infinities, ill-conditioned input and
+  rounding are handled, and which tolerance a comparison uses. No `==` on floats unless the
+  value is exact by construction (a sentinel, a constant you assigned).
+- **Units and ranges live in types or docs.** A newtype (`Meters(f64)`, `Index(u32)`) beats a
+  doc comment, and a doc comment beats nothing.
+
+## 10. Failure is part of the contract
+
+Every way a function can fail is part of its API. The caller must be able to see it in the
+signature or in the docs, and it must not depend on luck.
+
+- **Untrusted input returns `Result`.** Parse it into types that carry the invariant
+  (`NonEmpty`, `Bounded<0, 100>`, a validated `Config`), once, at the boundary. Code behind
+  the boundary relies on the type, not on re-checks.
+- **No panics on input-reachable paths.** No `unwrap`, `panic!`, `todo!`, `unimplemented!`
+  or unchecked indexing (`v[i]`, `&s[a..b]`) where the value comes from outside. Use `get`,
+  `?`, iterators, or an error variant. `expect("...")` is for internal invariants only, and
+  its message states the invariant (`expect("queue is non-empty: checked by is_empty above")`).
+- **`assert!` guards internal invariants,** never input validation, and carries a message.
+  Every panic path a caller can reach is listed in `# Panics`.
+- **Results are not dropped.** `#[must_use]` on functions and types whose result matters.
+  Never `let _ = fallible();` - handle, propagate, or log with a reason.
+- **Bound resource use.** An algorithm whose work or memory grows with input (search, graph
+  traversal, queues, retries, decompression) takes a documented limits struct
+  (`SearchLimits { max_nodes, max_expansions, max_depth }`) and returns a limit-exceeded
+  error. Check the limit *before* allocating, not after.
+- **Recursion needs a bound.** Recurse only when the maximum depth is documented and
+  enforced (a depth parameter, a balanced structure). Otherwise iterate with an explicit
+  stack.
+- **No hidden global state.** Avoid global mutable state. Where it is unavoidable, document
+  the synchronization assumptions on the item.
+
 ## Before you finish
 
 - Do all items you added or changed have doc comments, private ones included?
+- Are the docs and comments you wrote in STE (`docs/ste.md` self-check)?
 - No `mod.rs`, no separator comments, no new unsafe without `// SAFETY:`?
 - Blank lines after block statements and between phases?
 - Does any function mix abstraction levels, or need a "what" comment? Extract.
+- Any lossy `as`, overflow left to the build profile, or float `==`?
+- Any `unwrap`, panic or unchecked index reachable from input? Unbounded loop, allocation or
+  recursion on input-sized data? Every `reason` and `expect` message states the invariant?
 - Do `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo doc --document-private-items`
   pass? (Use `task lint` and `task doc` if a Taskfile exists.)

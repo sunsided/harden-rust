@@ -3,6 +3,10 @@
 Humans and coding agents should review against the same rules, and each should read only
 what is relevant to the change.
 
+Write review topics, `REVIEW.md` and the Copilot instructions in ASD-STE100 Simplified
+Technical English, as `rust-style` (`docs/ste.md`) defines it. The templates already follow
+it; keep repo-specific additions in the same style.
+
 ## Decide first (AskUserQuestion)
 
 Inspect the repo, then recommend one of these:

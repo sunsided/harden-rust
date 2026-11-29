@@ -12,6 +12,9 @@ On the binary crate's release tag (pushed by release-plz):
    shipped artifact, not just `Cargo.lock`.
 2. **Extract the SBOM from the binary itself** with `auditable2cdx <binary> > <bin>.cdx.json`
    (CycloneDX). Because it comes from the binary, the SBOM matches what ships.
+   `actions/attest` rejects CycloneDX without a `serialNumber`, and `auditable2cdx` omits it
+   to stay reproducible. The workflow adds one: a UUIDv5 of the binary's SHA-256, so the
+   same binary still gives the same SBOM.
 3. **Attest (public repos):**
    - build provenance for the binary;
    - an SBOM attestation that binds `<bin>.cdx.json` to the binary;
@@ -24,6 +27,9 @@ On the binary crate's release tag (pushed by release-plz):
    `.zip` for Windows. Name the archive `<bin>-<tag>-<target>`.
 5. **Attach** every archive to the GitHub Release that release-plz created (the job waits
    for the Release to appear).
+
+To repair a failed release, run the workflow manually (`workflow_dispatch`) with the tag as
+input. Re-running the tag's run does not help: it uses the workflow stored at the tag.
 
 Users verify a download with:
 

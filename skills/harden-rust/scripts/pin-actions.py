@@ -7,6 +7,7 @@ Resolves every `owner/repo[/path]@ref` that is not already a 40-character SHA th
 rewrites it to `@<sha> # <most specific tag>` and leaves local (`./`) and `docker://` uses alone.
 dtolnay/rust-toolchain is pinned to `master` instead: its toolchain-named branches (`stable`,
 `nightly`, `1.85`) break Dependabot, so the toolchain moves into an explicit `toolchain:` input.
+`master` is no tag, so its pin also gets an inline ignore for zizmor's `ref-version-mismatch`.
 Requires an authenticated `gh` CLI.
 """
 
@@ -21,6 +22,8 @@ USES = re.compile(
     r"(?P<repo>[\w.-]+/[\w.-]+)(?P<path>/[^@\s]*)?@(?P<ref>[^\s#]+)(?P<comment>\s*#.*)?$"
 )
 SHA = re.compile(r"^[0-9a-f]{40}$")
+# zizmor wants a tag comment on a SHA pin; rust-toolchain's `master` is a branch, by design.
+MASTER_IGNORE = "# zizmor: ignore[ref-version-mismatch]"
 
 
 def gh_json(endpoint):
@@ -165,6 +168,10 @@ def pin_file(path):
         # This also repins `@<sha> # stable` left by older versions of this script.
         if repo == "dtolnay/rust-toolchain" and SHA.match(ref) and pinned and pinned != "master":
             ref = pinned
+        elif repo == "dtolnay/rust-toolchain" and SHA.match(ref) and MASTER_IGNORE not in (match["comment"] or ""):
+            lines[index - 1] = f"{lines[index - 1].rstrip()} {MASTER_IGNORE}\n"
+            changes += 1
+            continue
         elif SHA.match(ref):
             continue
 
@@ -178,7 +185,8 @@ def pin_file(path):
             print(f"note: {repo} {label} pinned; newer major available: {newer} (check its changelog)")
 
         dash = match["dash"] or ""
-        lines[index - 1] = f"{match['indent']}{dash}uses: {repo}{match['path'] or ''}@{sha} # {label}\n"
+        ignore = f" {MASTER_IGNORE}" if repo == "dtolnay/rust-toolchain" else ""
+        lines[index - 1] = f"{match['indent']}{dash}uses: {repo}{match['path'] or ''}@{sha} # {label}{ignore}\n"
         changes += 1
 
         if repo == "dtolnay/rust-toolchain":

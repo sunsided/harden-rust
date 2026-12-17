@@ -56,7 +56,9 @@ Adjust the template to the repo:
   Dependabot once pinned to a SHA, so never pin to them. The script rewrites
   `@stable` and older `@<sha> # stable` pins to `@<sha> # master` and moves the toolchain
   into `toolchain:`. An inline `with: { ... }` mapping is left alone, with a warning to add
-  `toolchain:` by hand.
+  `toolchain:` by hand. `master` is a branch, not a tag, so zizmor's `ref-version-mismatch`
+  flags the pin. The script appends `# zizmor: ignore[ref-version-mismatch]` to each
+  rust-toolchain pin, and adds it to existing `# master` pins that lack it.
 - Dependabot (`docs/supply-chain.md`) keeps the pinned SHAs current, and updates the comment too.
 - No `pull_request_target` and no `${{ github.event.* }}` interpolation inside `run:`.
   Pass such values through `env:` instead.

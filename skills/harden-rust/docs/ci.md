@@ -14,9 +14,9 @@ fail separately, run in parallel, and each can be a required status check. The T
 Adjust the template to the repo:
 
 - No `fuzz/` directory: remove the `fuzz` job.
-- No crate published yet: semver-checks has no baseline, so the `semver` job fails. Leave
-  the job out until the first release, and note it in the Phase 6 checklist. release-plz
-  runs semver checks on release PRs anyway.
+- Unpublished crates: semver-checks has no baseline for them. The `semver` job looks up each
+  publishable library crate in the crates.io sparse index and checks only those with a
+  release. It skips the check when none has one, so keep the job from the start.
 - Binary-only crates: semver-checks only checks libraries, so drop the job.
 - Platform-specific code: keep the OS matrix. Otherwise shrinking it to `ubuntu-latest` is fine.
 - **Existing workflows:** add `ci.yml` next to them. Do not fold the template into a

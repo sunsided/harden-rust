@@ -165,7 +165,7 @@ In this order. Commit after each step with an imperative message. Do not push.
    `.pre-commit-config.yaml`, `copilot-instructions.md`, `review/*.md`, `REVIEW.md`.
 10. **CONTRIBUTING.md** (template): merge it into an existing file, and keep only the
     branching model that applies.
-11. **Release**: `docs/versioning.md` picks the mode.
+10. **Release**: `docs/versioning.md` picks the mode.
     - **release-plz mode** (`docs/release.md`): `release-plz.toml`, `release-plz.yml`,
       `publish-crates-io.yml`.
     - **GitVersion mode** (human-driven releases): `GitVersion.yml`
@@ -173,7 +173,7 @@ In this order. Commit after each step with an imperative message. Do not push.
       `version` / `release:tag` / `release:cargo` tasks, the optional `release.toml`, and
       `publish-crates-io.gitversion.yml` applied as `publish-crates-io.yml`.
     - Both modes: `release-binaries.yml` for binaries (`docs/binaries.md`).
-12. **GitHub settings** (after confirmation): `docs/github.md`. Repo settings, the ruleset
+11. **GitHub settings** (after confirmation): `docs/github.md`. Repo settings, the ruleset
     (`templates/github/ruleset-default-branch.json`), and the environments.
 
 Placeholders:
@@ -260,8 +260,7 @@ steps after confirmation.
 9. **Assurance** (High-assurance, Safety-critical): the evidence items the skill cannot
    automate (`docs/assurance.md`): stack and timing measurement on the target,
    traceability, tool qualification.
-10. **semver job**: enable it once every library crate has a first release.
-11. **Local**: `prek install`. Install the missing tools named in Phase 5. In GitVersion
+10. **Local**: `prek install`. Install the missing tools named in Phase 5. In GitVersion
     mode, also install `dotnet tool install -g GitVersion.Tool` (and set `DO_NOT_TRACK=1`
     to opt out of its telemetry).
-12. **Push** the branch, and open a PR with an imperative title. Its CI run is the final check.
+11. **Push** the branch, and open a PR with an imperative title. Its CI run is the final check.

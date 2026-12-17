@@ -190,7 +190,7 @@ jobs:
           tool: cargo-hack
       - run: cargo hack check --rust-version --workspace --all-targets --ignore-private
 
-  # Fails until each library crate has a release on crates.io (no baseline yet); see docs/ci.md.
+  # Checks only library crates with a crates.io release: others have no baseline (docs/ci.md).
   semver:
     name: semver
     if: github.event_name == 'pull_request'
@@ -201,7 +201,36 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: obi1kenobi/cargo-semver-checks-action@v2
+      - name: Find published library crates
+        id: published
+        shell: bash
+        run: |
+          # The sparse index knows only released crates, unlike `cargo info`,
+          # which also resolves workspace members.
+          published=()
+          while read -r name; do
+            lower=${name,,}
+            case ${#lower} in
+              1) prefix=1 ;;
+              2) prefix=2 ;;
+              3) prefix=3/${lower:0:1} ;;
+              *) prefix=${lower:0:2}/${lower:2:2} ;;
+            esac
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "https://index.crates.io/$prefix/$lower")
+            case $status in
+              200) published+=("$name") ;;
+              404) echo "::notice::$name has no crates.io release yet; skipping its semver check" ;;
+              *) echo "::error::crates.io index returned HTTP $status for $name"; exit 1 ;;
+            esac
+          done < <(cargo metadata --no-deps --format-version 1 | jq -r '.packages[]
+            | select(.publish != [])
+            | select(any(.targets[].kind[]; . == "lib" or . == "rlib"))
+            | .name')
+          echo "packages=$(IFS=,; echo "${published[*]}")" >> "$GITHUB_OUTPUT"
+      - if: steps.published.outputs.packages != ''
+        uses: obi1kenobi/cargo-semver-checks-action@v2
+        with:
+          package: ${{ steps.published.outputs.packages }}
 
   # Remove when the repository has no fuzz/ directory.
   fuzz:

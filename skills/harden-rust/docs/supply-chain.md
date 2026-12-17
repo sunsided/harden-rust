@@ -50,7 +50,8 @@ https://github.com/psastras/sbom-rs
 
 - release-plz runs it on release PRs by default (`semver_check = true`).
 - CI also runs it on PRs (`semver` job), so breaking changes show up before the release PR.
-- It needs a published baseline, so new crates fail until their first publish.
+- It needs a published baseline. The CI job checks only crates with a crates.io release;
+  `task semver` fails on a crate without one.
 - Locally: `task semver`.
 
 ## MSRV

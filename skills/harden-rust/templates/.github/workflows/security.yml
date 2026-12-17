@@ -90,7 +90,7 @@ jobs:
           persist-credentials: false
       # advanced-security (the default) uploads SARIF under category "zizmor" and does not fail
       # the job; the blocking zizmor run lives in actions-lint.yml.
-      - uses: zizmorcore/zizmor-action@v0.8
+      - uses: zizmorcore/zizmor-action@v0.9
 
   dependencies:
     name: SBOM and dependency submission

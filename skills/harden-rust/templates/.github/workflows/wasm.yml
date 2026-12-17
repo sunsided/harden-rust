@@ -112,7 +112,7 @@ jobs:
       # corepack (bundled with the runner's preinstalled Node) must be active before
       # setup-node's yarn cache step runs yarn.
       - run: corepack enable
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version-file: __WEB_DIR__/.nvmrc
           cache: yarn

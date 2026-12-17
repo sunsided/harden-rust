@@ -40,6 +40,6 @@ jobs:
         with:
           persist-credentials: false
       # Blocking mode: findings fail the job. security.yml uploads the same findings as SARIF.
-      - uses: zizmorcore/zizmor-action@v0.8
+      - uses: zizmorcore/zizmor-action@v0.9
         with:
           advanced-security: false

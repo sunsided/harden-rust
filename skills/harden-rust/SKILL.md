@@ -13,7 +13,7 @@ description: >
   automation", "make this repo production ready", "audit my Rust project setup", even without
   the word "harden". Skip for writing or reviewing Rust code itself (use rust-style) and for
   non-Rust projects.
-version: 0.3.0
+version: 0.3.1
 tags: [rust, ci, github-actions, release, crates-io, hardening]
 execution:
   plan:

@@ -42,6 +42,9 @@ trigger other workflows, so publishing would never start and CI would not run on
 released. Fix the cause and re-run the failed `publish-crates-io.yml` job. Do not delete and recreate
 the tag.
 
+A re-run uses the workflow file stored at the tag. If the workflow itself is the cause, a re-run
+cannot use the fix: fix the workflow on the default branch, then release the next patch version.
+
 ## Versioning
 
 All versions are **SemVer 2.0** (as Cargo implements it): `MAJOR.MINOR.PATCH`, optionally

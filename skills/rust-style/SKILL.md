@@ -10,7 +10,7 @@ description: >
   strategic blank lines, aggressive helper extraction, pedantic-clippy-clean code, explicit
   numeric conversions and overflow, panic-free failure contracts and bounded resources. Skip
   for non-Rust code and for repo infrastructure setup (use harden-rust).
-version: 0.2.0
+version: 0.2.1
 tags: [rust, style, documentation, clippy, refactoring]
 ---
 
